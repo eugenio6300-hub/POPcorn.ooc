@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>POPcorn</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#4a3aff" />
+  <link rel="icon" type="image/png" href="icons/favicon-48.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="POPcorn" />
   <!-- 모드 판별: 화면이 그려지기 전에 먼저 실행해야 색/글자가 깜빡이지 않음 -->
   <!-- ?p=글ID 또는 ?mode=prompt → prompt(주황) / 그 외 → OOC(보라) -->
   <script>
@@ -69,6 +75,7 @@
     .menu-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; border: 1px solid var(--accent-border); border-radius: 12px; background: var(--accent-soft); color: var(--accent); text-decoration: none; font-size: 26px; }
     .menu-btn span { font-size: 15px; font-weight: bold; }
     .menu-btn:hover { background: #fff; }
+    .menu-btn.wide { grid-column: 1 / -1; }
     .warn-banner { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: #ffe4ec; border: 1px solid #ffc2d4; color: #b4235a; font-size: 14px; line-height: 1.5; text-align: center; word-break: keep-all; }
     .login-hint { text-align: center; font-size: 13px; color: #999; margin: 14px 0 0; }
     .lucky-card { display: none; margin: 4px 0 8px; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, #fff8e1, #f0f0ff); border: 1px solid #ffe08a; }
@@ -172,12 +179,12 @@
   <!-- ============ 메인 화면 (주소에 아무것도 없을 때) ============ -->
   <div class="container view" id="home-view">
     <!-- 개인 정보 글 경고 배너 -->
-    <div class="warn-banner">⚠️ 페르소나 정보, 유저노트 지침 등의 개인적인 글 공유는 <b>비밀번호를 걸어주세요!</b></div>
+    <div class="warn-banner">1주일 후 랜덤 기능이 재오픈됩니다. 그동안 페르소나 정보, 유저노트 등 보호하고 싶으신 글은 <b>반드시 비밀번호를 걸거나 성인 인증 등으로 보호해주세요.</b> 섣부른 기능 추가로 인한 정보 노출에 진심으로 사과드리며, 다시 한 번 팝콘을 사랑해주셔서 감사합니다.</div>
     <div class="brand-header" style="border-bottom:none; margin-bottom:8px;">
-      <button type="button" class="logo-btn big" id="lucky-btn" title="오늘의 행운의 OOC 뽑기">🍿</button>
+      <button type="button" class="logo-btn big" id="lucky-btn" title="POPcorn">🍿</button>
       <p class="brand-name">POPcorn</p>
       <p class="tagline">간단하고 편리한 OOC·프롬프트 공유, 팝콘입니다.</p>
-      <p class="mode-hint">🍿를 누르면 오늘의 행운의 OOC를 뽑아드려요</p>
+      <p class="mode-hint">🍀 행운의 OOC 뽑기는 잠시 쉬어갑니다</p>
     </div>
 
     <!-- 🍿 행운의 OOC 결과 -->
@@ -198,6 +205,7 @@
       <a class="menu-btn" data-link="search">🔍<span>검색</span></a>
       <a class="menu-btn login-only" data-link="my">📁<span>내 글</span></a>
       <a class="menu-btn login-only" data-link="bookmarks">🔖<span>북마크</span></a>
+      <a class="menu-btn wide" href="excerpt.html">🧾<span>발췌기</span></a>
     </div>
     <p class="login-hint logout-only">로그인하면 내 글 모아보기·북마크·내 단축어도 쓸 수 있어요</p>
   </div>
@@ -844,7 +852,10 @@
     //  임의의 글 ID 위치에서 10개를 읽고 → 성인물·비밀번호 글을 뺀 뒤 → 그중 하나를 뽑음
     // ============================================
     let lastLuckyId = "";
+    // 랜덤 기능 임시 중단: 재오픈할 때 true 로 바꾸면 됩니다
+    const LUCKY_OPEN = false;
     async function pickLucky() {
+      if (!LUCKY_OPEN) return; // 닫혀 있는 동안은 서버에 아무 요청도 보내지 않음
       const status = $("lucky-status");
       const btn = $("lucky-btn");
       btn.classList.remove("spin"); void btn.offsetWidth; btn.classList.add("spin");
@@ -1483,7 +1494,10 @@
 
     if (PAGE === "viewer") loadPost(params.get(M.idParam));
   </script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  </script>
 </body>
 </html>
-
-
