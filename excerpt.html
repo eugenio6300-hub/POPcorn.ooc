@@ -69,6 +69,16 @@
     .blk-who { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .av { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ccd; background: #717a91; color: #fff; font-weight: bold; font-size: 18px; cursor: pointer; padding: 0; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
     .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .blk-who select { flex: 1; min-width: 0; padding: 8px; border: 1px solid #ccd; border-radius: 8px; font-size: 14px; background: #fff; }
+    .prof-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .prof-row input { flex: 1; min-width: 0; }
+    .fmt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+    .fmt-bar .ib { min-width: 30px; padding: 4px 7px; }
+    .fmt-bar .sw { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #bbb; cursor: pointer; padding: 0; }
+    .fmt-bar input[type=color] { width: 28px; height: 26px; padding: 0; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; }
+    .fmt-bar .sep { width: 1px; height: 20px; background: #ddd; margin: 0 2px; }
+    .fmt-prev { margin-top: 6px; padding: 8px 10px; border: 1px dashed #ccd; border-radius: 8px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; background: #fff; }
+    .prof-empty { font-size: 13px; color: #8a8fa5; margin: 6px 0; }
     .blk-who input { flex: 1; min-width: 0; }
     .blk textarea { min-height: 60px; overflow: hidden; resize: none; }
 
@@ -111,8 +121,7 @@
     <div class="opts">
       <label class="chk"><input type="checkbox" id="o-strip" /> 별표(*) 지우기 — *행동 묘사* 처리</label>
       <label class="chk"><input type="checkbox" id="o-keep" /> 대사에 따옴표 남기기</label>
-      <label class="chk"><input type="checkbox" id="o-prefix" /> 줄 앞의 <b>이름:</b> "대사" 형식에서 이름을 화자로 인식</label>
-      <div class="inline">기본 화자 이름 <input type="text" id="o-name" maxlength="20" placeholder="캐릭터" /></div>
+      <label class="chk"><input type="checkbox" id="o-prefix" /> 줄 앞의 <b>이름:</b> "대사" 형식이면 그 이름으로 프로필을 자동 연결 (없으면 새로 만들어요)</label>
     </div>
     <div class="row">
       <button class="btn" id="parse-btn">✂️ 블록으로 나누기</button>
@@ -120,10 +129,18 @@
     </div>
   </div>
 
+  <!-- 캐릭터 프로필 -->
+  <div class="card">
+    <h2>👤 캐릭터 프로필</h2>
+    <p class="sub">이름과 사진을 한 번 저장해 두면, 아래 대사 블록마다 프로필을 골라 불러올 수 있어요. (이 브라우저에 저장돼요)</p>
+    <div id="profiles" style="margin-top:10px;"></div>
+    <div class="row"><button class="btn ghost small" id="add-prof">＋ 프로필 추가</button></div>
+  </div>
+
   <!-- 2. 블록 편집 -->
   <div class="card">
     <h2>② 블록 편집 <span class="sub" id="blk-count" style="font-weight:normal;"></span></h2>
-    <p class="sub">잘못 나뉜 곳은 여기서 고치세요. 프로필 사진은 <b>이름이 같은 대사 블록</b>에 똑같이 적용돼요.</p>
+    <p class="sub">잘못 나뉜 곳은 여기서 고치세요. 글자를 <b>드래그해서 선택</b>한 뒤 B·I·U·형광펜 버튼을 누르면 서식이 들어가요. (글 속에 &lt;b&gt; 같은 표시가 생기는 건 정상이고, 이미지에는 안 보여요.) 대사 블록은 <b>프로필을 골라</b> 이름과 사진을 불러와요.</p>
     <div id="blocks" style="margin-top:10px;"></div>
     <div class="row">
       <button class="btn ghost small" id="add-dlg">＋ 대사 블록</button>
@@ -199,9 +216,9 @@
   let seq = 0;
   const uid = () => "b" + Date.now().toString(36) + (seq++);
   const defState = () => ({
-    v: 1, blocks: [], avatars: {}, raw: "",
+    v: 2, blocks: [], profiles: [], raw: "",
     settings: { font: "noto", fontSize: 28, blockGap: 36, dlgColor: "#111111", narColor: "#555555", page: "square" },
-    parse: { strip: true, keepQuotes: false, prefix: false, defName: "캐릭터" },
+    parse: { strip: true, keepQuotes: false, prefix: false },
   });
   let state = defState();
 
@@ -242,15 +259,40 @@
   function mergeState(saved) {
     const d = defState();
     if (!saved || typeof saved !== "object") return d;
+    // 프로필 (예전 버전의 "이름별 사진"도 프로필로 바꿔 가져옴)
+    const profiles = Array.isArray(saved.profiles)
+      ? saved.profiles.filter((p) => p && p.id).map((p) => ({ id: String(p.id), name: String(p.name || "").slice(0, 20), avatar: typeof p.avatar === "string" && p.avatar.startsWith("data:image/") ? p.avatar : "" }))
+      : [];
+    const byName = (n) => profiles.find((p) => p.name === n);
+    if (saved.avatars && typeof saved.avatars === "object") {
+      Object.keys(saved.avatars).forEach((n) => {
+        if (!n || byName(n)) return;
+        const u = saved.avatars[n];
+        profiles.push({ id: uid(), name: n.slice(0, 20), avatar: typeof u === "string" && u.startsWith("data:image/") ? u : "" });
+      });
+    }
+    const blocks = Array.isArray(saved.blocks) ? saved.blocks.filter((b) => b && (b.type === "dlg" || b.type === "nar")).map((b) => {
+      let pid = "";
+      if (b.type === "dlg") {
+        if (b.pid && profiles.some((p) => p.id === b.pid)) pid = b.pid;
+        else if (b.name && byName(String(b.name))) pid = byName(String(b.name)).id;
+      }
+      return { id: b.id || uid(), type: b.type, pid, text: String(b.text || "") };
+    }) : [];
     return {
-      v: 1,
-      blocks: Array.isArray(saved.blocks) ? saved.blocks.filter((b) => b && (b.type === "dlg" || b.type === "nar")).map((b) => ({ id: b.id || uid(), type: b.type, name: String(b.name || ""), text: String(b.text || "") })) : [],
-      avatars: saved.avatars && typeof saved.avatars === "object" ? saved.avatars : {},
+      v: 2,
+      blocks,
+      profiles,
       raw: typeof saved.raw === "string" ? saved.raw : "",
       settings: Object.assign(d.settings, saved.settings || {}, { font: fontById((saved.settings || {}).font).id }),
       parse: Object.assign(d.parse, saved.parse || {}),
     };
   }
+
+  // ---------------- 프로필 도우미 ----------------
+  const profOf = (b) => (b.pid ? state.profiles.find((p) => p.id === b.pid) : null) || null;
+  const bName = (b) => (b.type === "dlg" && profOf(b) ? profOf(b).name : "");
+  const bAvatar = (b) => (b.type === "dlg" && profOf(b) ? profOf(b).avatar : "");
 
   // ---------------- 작은 도우미 ----------------
   let toastTimer = null;
@@ -275,19 +317,19 @@
     const OPEN = { '"': '"', "“": "”", "「": "」", "『": "』" };
     const chars = [...raw.replace(/\r\n?/g, "\n")];
     const out = [];
-    let speaker = o.defName || "";
+    let speaker = "";
     let mode = "n", openCh = "", close = "", buf = "";
     const clean = (t) => { if (o.strip) t = t.replace(/\*+/g, ""); return t.replace(/[ \t]+\n/g, "\n").trim(); };
     const flushN = () => {
       const t = clean(buf); buf = "";
       if (!t) return;
-      t.split(/\n\s*\n+/).forEach((p) => { p = p.trim(); if (p) out.push({ id: uid(), type: "nar", name: "", text: p }); });
+      t.split(/\n\s*\n+/).forEach((p) => { p = p.trim(); if (p) out.push({ id: uid(), type: "nar", pid: "", name: "", text: p }); });
     };
     const flushD = () => {
       let t = clean(buf); buf = "";
       if (!t) return;
       if (o.keepQuotes) t = openCh + t + close;
-      out.push({ id: uid(), type: "dlg", name: speaker, text: t });
+      out.push({ id: uid(), type: "dlg", pid: "", name: speaker, text: t });
     };
     for (let i = 0; i < chars.length; i++) {
       const c = chars[i];
@@ -329,9 +371,9 @@
 
   function setAvatarButton(btn, b) {
     btn.innerHTML = "";
-    const url = state.avatars[b.name];
+    const url = bAvatar(b);
     if (url) { const im = document.createElement("img"); im.src = url; im.alt = ""; btn.appendChild(im); }
-    else btn.textContent = firstChar(b.name) || "＋";
+    else btn.textContent = firstChar(bName(b)) || "?";
   }
 
   function blockCard(b, i) {
@@ -348,7 +390,6 @@
       bt.onclick = () => {
         if (b.type === t) return;
         b.type = t;
-        if (t === "dlg" && !b.name) b.name = state.parse.defName || "";
         renderBlocks(); changed();
       };
       seg.appendChild(bt);
@@ -360,14 +401,112 @@
 
     const ta = document.createElement("textarea");
     ta.value = b.text; ta.placeholder = b.type === "dlg" ? "대사" : "나레이션";
-    ta.oninput = () => { b.text = ta.value; autoGrow(ta); changed(); };
+    const prev = document.createElement("div"); prev.className = "fmt-prev";
+    const updPrev = () => {
+      const has = TAG_RE.test(ta.value); TAG_RE.lastIndex = 0;
+      prev.style.display = has ? "block" : "none";
+      if (!has) return;
+      prev.innerHTML = "";
+      for (const r of parseRuns(ta.value)) {
+        const sp = document.createElement("span"); sp.textContent = r.ch;
+        if (r.b) sp.style.fontWeight = "700"; if (r.i) sp.style.fontStyle = "italic";
+        if (r.u) sp.style.textDecoration = "underline"; if (r.hl) sp.style.background = r.hl;
+        prev.appendChild(sp);
+      }
+    };
+    ta.oninput = () => { b.text = ta.value; autoGrow(ta); updPrev(); changed(); };
+    let selS = 0, selE = 0;
+    const saveSel = () => { selS = ta.selectionStart; selE = ta.selectionEnd; };
+    ["select", "keyup", "mouseup", "touchend", "blur", "input"].forEach((ev) => ta.addEventListener(ev, saveSel));
+    // 선택이 서식 표시(<b> 등)의 한가운데에 걸리면 표시 바깥으로 넓혀서 표시가 깨지지 않게 함
+    const snapSel = () => {
+      const v = ta.value; let m; TAG_RE.lastIndex = 0;
+      while ((m = TAG_RE.exec(v))) {
+        const st = m.index, en = st + m[0].length;
+        if (selS > st && selS < en) selS = st;
+        if (selE > st && selE < en) selE = en;
+      }
+      TAG_RE.lastIndex = 0;
+    };
+    // 선택한 글자에 서식 넣기/빼기: 글자별 서식으로 풀어서 고친 뒤, 표시를 깔끔하게 다시 만듦
+    const serialize = (runs) => {
+      let out = "", cur = { b: 0, i: 0, u: 0, hl: "" }; const pos = [], endp = [];
+      const close = () => { if (cur.hl) out += "</hl>"; if (cur.u) out += "</u>"; if (cur.i) out += "</i>"; if (cur.b) out += "</b>"; cur = { b: 0, i: 0, u: 0, hl: "" }; };
+      runs.forEach((r) => {
+        const w = { b: r.b ? 1 : 0, i: r.i ? 1 : 0, u: r.u ? 1 : 0, hl: r.hl || "" };
+        if (w.b !== cur.b || w.i !== cur.i || w.u !== cur.u || w.hl !== cur.hl) {
+          close();
+          if (w.b) out += "<b>"; if (w.i) out += "<i>"; if (w.u) out += "<u>"; if (w.hl) out += "<hl=" + w.hl + ">";
+          cur = w;
+        }
+        pos.push(out.length); out += r.ch; endp.push(out.length);
+      });
+      close();
+      return { text: out, pos, endp };
+    };
+    const editRange = (fn) => {
+      snapSel();
+      const v = ta.value;
+      const ps = [...stripTags(v.slice(0, selS))].length, pe = [...stripTags(v.slice(0, selE))].length;
+      if (pe <= ps) { toast("먼저 서식을 줄 글자를 드래그해서 선택해 주세요."); return; }
+      const runs = parseRuns(v);
+      fn(runs, ps, pe);
+      const ser = serialize(runs);
+      ta.value = ser.text; b.text = ser.text; selS = ser.pos[ps]; selE = ser.endp[pe - 1];
+      ta.focus(); ta.setSelectionRange(selS, selE);
+      autoGrow(ta); updPrev(); changed();
+    };
+    const applyFmt = (kind, color) => editRange((runs, ps, pe) => {
+      const part = runs.slice(ps, pe).filter((r) => r.ch !== "\n");
+      const all = part.length > 0 && part.every((r) => (kind === "hl" ? r.hl === color : r[kind]));
+      for (let k = ps; k < pe; k++) {
+        const r = runs[k]; if (r.ch === "\n") continue;
+        if (kind === "hl") r.hl = all ? "" : color; else r[kind] = !all;
+      }
+    });
+    const clearFmt = () => editRange((runs, ps, pe) => {
+      for (let k = ps; k < pe; k++) { const r = runs[k]; r.b = r.i = r.u = false; r.hl = ""; }
+    });
+    const bar = document.createElement("div"); bar.className = "fmt-bar";
+    const fb = (label, title, fn, style) => {
+      const x = document.createElement("button"); x.type = "button"; x.className = "ib"; x.innerHTML = label; x.title = title;
+      if (style) x.style.cssText = style;
+      x.onmousedown = (e) => e.preventDefault(); x.ontouchstart = (e) => { e.preventDefault(); fn(); x._t = 1; };
+      x.onclick = () => { if (x._t) { x._t = 0; return; } fn(); };
+      bar.appendChild(x); return x;
+    };
+    fb("<b>B</b>", "굵게", () => applyFmt("b"));
+    fb("<i>I</i>", "기울임", () => applyFmt("i"));
+    fb("<u>U</u>", "밑줄 (검은색)", () => applyFmt("u"));
+    const sep = document.createElement("span"); sep.className = "sep"; bar.appendChild(sep);
+    HL_COLORS.forEach(([name, col]) => {
+      const x = fb("", "형광펜 · " + name, () => applyFmt("hl", col), "background:" + col + ";width:26px;height:26px;padding:0;");
+    });
+    const cust = fb("🖍", "형광펜 · 지정 색 (오른쪽 색 칸에서 고르면 바로 적용)", () => applyFmt("hl", customHl));
+    const ci = document.createElement("input"); ci.type = "color"; ci.value = customHl; ci.title = "형광펜 색 고르기";
+    ci.oninput = () => { customHl = ci.value; cust.style.background = customHl; };
+    ci.onchange = () => { customHl = ci.value; cust.style.background = customHl; applyFmt("hl", customHl); };
+    ci.onmousedown = () => saveSel();
+    cust.style.background = customHl;
+    bar.appendChild(ci);
+    const sep2 = document.createElement("span"); sep2.className = "sep"; bar.appendChild(sep2);
+    fb("서식 지우기", "선택한 글자의 서식 지우기", clearFmt, "font-size:12px;");
 
     mk("✂️", "커서 위치에서 두 블록으로 나누기", () => {
       const pos = ta.selectionStart;
-      const a = ta.value.slice(0, pos).trim(), c = ta.value.slice(pos).trim();
-      if (!a || !c) { toast("나누고 싶은 글자 사이에 커서를 놓고 눌러주세요."); return; }
+      let a = ta.value.slice(0, pos).trim(), c = ta.value.slice(pos).trim();
+      if (!stripTags(a).trim() || !stripTags(c).trim()) { toast("나누고 싶은 글자 사이에 커서를 놓고 눌러주세요."); return; }
+      // 서식이 열린 채로 나뉘면 앞 조각에서 닫고 뒤 조각에서 다시 열어 줌
+      const stack = []; let mm; TAG_RE.lastIndex = 0;
+      while ((mm = TAG_RE.exec(a))) {
+        const t = mm[0];
+        if (t[1] !== "/") stack.push(t);
+        else { const nm = t.slice(2, -1); for (let q = stack.length - 1; q >= 0; q--) if (stack[q].startsWith("<" + nm)) { stack.splice(q, 1); break; } }
+      }
+      a += stack.slice().reverse().map((t) => (t.startsWith("<hl") ? "</hl>" : "</" + t.slice(1))).join("");
+      c = stack.join("") + c;
       b.text = a;
-      state.blocks.splice(i + 1, 0, { id: uid(), type: b.type, name: b.name, text: c });
+      state.blocks.splice(i + 1, 0, { id: uid(), type: b.type, pid: b.pid, text: c });
       renderBlocks(); changed();
     });
     mk("⤴", "위 블록과 합치기", () => {
@@ -378,36 +517,48 @@
       renderBlocks(); changed();
     });
     mk("＋", "아래에 같은 종류의 빈 블록 추가", () => {
-      state.blocks.splice(i + 1, 0, { id: uid(), type: b.type, name: b.type === "dlg" ? b.name : "", text: "" });
+      state.blocks.splice(i + 1, 0, { id: uid(), type: b.type, pid: b.type === "dlg" ? b.pid : "", text: "" });
       renderBlocks(); changed();
     });
     mk("🗑", "이 블록 지우기", () => { state.blocks.splice(i, 1); renderBlocks(); changed(); });
     head.append(no, seg, acts);
     card.appendChild(head);
 
-    // 대사 블록: 프로필 사진 + 이름
+    // 대사 블록: 프로필 불러오기
     if (b.type === "dlg") {
       const who = document.createElement("div"); who.className = "blk-who";
-      const av = document.createElement("button"); av.type = "button"; av.className = "av"; av.title = "프로필 사진 고르기";
+      const av = document.createElement("span"); av.className = "av"; av.style.cursor = "default";
       setAvatarButton(av, b);
-      av.onclick = () => pickAvatar(b, () => { renderBlocks(); });
-      const nm = document.createElement("input"); nm.type = "text"; nm.maxLength = 20; nm.placeholder = "이름"; nm.value = b.name;
-      nm.oninput = () => { b.name = nm.value; setAvatarButton(av, b); changed(); };
-      who.append(av, nm);
-      if (state.avatars[b.name]) {
-        const rm = document.createElement("button"); rm.type = "button"; rm.className = "ib"; rm.textContent = "사진 빼기";
-        rm.onclick = () => { delete state.avatars[b.name]; renderBlocks(); changed(); };
-        who.appendChild(rm);
-      }
+      const sel = document.createElement("select"); sel.title = "프로필 고르기";
+      const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "프로필 없음"; sel.appendChild(o0);
+      state.profiles.forEach((p) => { const o = document.createElement("option"); o.value = p.id; o.textContent = p.name || "(이름 없음)"; sel.appendChild(o); });
+      const oN = document.createElement("option"); oN.value = "__new"; oN.textContent = "＋ 새 프로필 만들기…"; sel.appendChild(oN);
+      sel.value = b.pid && profOf(b) ? b.pid : "";
+      sel.onchange = () => {
+        if (sel.value === "__new") {
+          const nm = (prompt("새 프로필 이름") || "").trim().slice(0, 20);
+          if (!nm) { sel.value = b.pid || ""; return; }
+          const np = { id: uid(), name: nm, avatar: "" };
+          state.profiles.push(np); b.pid = np.id;
+          renderProfiles(); toast("프로필을 만들었어요. 위 '캐릭터 프로필'에서 사진을 넣을 수 있어요.");
+        } else b.pid = sel.value;
+        renderBlocks(); changed();
+      };
+      who.append(av, sel);
       card.appendChild(who);
     }
+    card.appendChild(bar);
     card.appendChild(ta);
+    card.appendChild(prev);
+    updPrev();
     return card;
   }
+  const HL_COLORS = [["파스텔 파랑", "#cfe8ff"], ["파스텔 노랑", "#fff3b0"], ["파스텔 초록", "#d3f5d0"], ["파스텔 분홍", "#ffd6e5"]];
+  let customHl = "#e0c8ff";
   function swap(a, b) { const t = state.blocks[a]; state.blocks[a] = state.blocks[b]; state.blocks[b] = t; renderBlocks(); changed(); }
 
   // 프로필 사진: 정사각형으로 잘라 256px 로 줄여 저장 (이때 파일 속 정보도 지워져요)
-  function pickAvatar(b, done) {
+  function pickPhoto(done) {
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
@@ -420,11 +571,38 @@
         x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
         let url = c.toDataURL("image/webp", 0.85);
         if (!url.startsWith("data:image/webp")) url = c.toDataURL("image/jpeg", 0.88);
-        state.avatars[b.name] = url;
-        done(); changed();
+        done(url);
       } catch (e) { toast("이미지를 읽을 수 없어요. 다른 파일로 해보세요."); }
     };
     inp.click();
+  }
+  function renderProfiles() {
+    const box = $("profiles"); box.innerHTML = "";
+    if (!state.profiles.length) { const e = document.createElement("div"); e.className = "prof-empty"; e.textContent = "아직 프로필이 없어요. 아래 버튼으로 추가해 보세요."; box.appendChild(e); }
+    state.profiles.forEach((p) => {
+      const row = document.createElement("div"); row.className = "prof-row";
+      const av = document.createElement("button"); av.type = "button"; av.className = "av"; av.title = "사진 고르기";
+      const paint = () => { av.innerHTML = ""; if (p.avatar) { const im = document.createElement("img"); im.src = p.avatar; im.alt = ""; av.appendChild(im); } else av.textContent = firstChar(p.name) || "＋"; };
+      paint();
+      av.onclick = () => pickPhoto((url) => { p.avatar = url; paint(); renderBlocks(); changed(); });
+      const nm = document.createElement("input"); nm.type = "text"; nm.maxLength = 20; nm.placeholder = "이름"; nm.value = p.name;
+      nm.oninput = () => { p.name = nm.value; paint(); renderBlocks(); changed(); };
+      row.append(av, nm);
+      if (p.avatar) {
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "ib"; rm.textContent = "사진 빼기";
+        rm.onclick = () => { p.avatar = ""; renderProfiles(); renderBlocks(); changed(); };
+        row.appendChild(rm);
+      }
+      const del = document.createElement("button"); del.type = "button"; del.className = "ib"; del.textContent = "🗑"; del.title = "프로필 지우기";
+      del.onclick = () => {
+        if (!confirm("'" + (p.name || "이름 없음") + "' 프로필을 지울까요? 이 프로필을 쓰던 블록은 '프로필 없음'이 돼요.")) return;
+        state.profiles = state.profiles.filter((q) => q.id !== p.id);
+        state.blocks.forEach((b) => { if (b.pid === p.id) b.pid = ""; });
+        renderProfiles(); renderBlocks(); changed();
+      };
+      row.appendChild(del);
+      box.appendChild(row);
+    });
   }
   const imgCache = new Map();
   function loadImg(src) {
@@ -448,21 +626,46 @@
   const nameH = () => lineH();
   const nameGap = () => Math.round(state.settings.fontSize * 0.2); // 이름과 본문 사이 간격
 
-  // 글자 단위로 줄을 나눔 (초안처럼 단어 중간에서도 끊김)
-  function wrapText(ctx, text, maxW) {
-    const lines = [];
-    for (const para of text.split("\n")) {
-      if (para === "") { lines.push(""); continue; }
-      let cur = "";
-      for (const ch of para) {
-        if (cur !== "" && ctx.measureText(cur + ch).width > maxW) {
-          if (ch === " ") { lines.push(cur); cur = ""; continue; }
-          if (!NO_START.has(ch)) { lines.push(cur); cur = ch; continue; }
-        }
-        cur += ch;
-      }
-      lines.push(cur);
+  // ---------------- 글자 서식 (굵게·기울임·밑줄·형광펜) ----------------
+  // 글 속에 <b>…</b> <i>…</i> <u>…</u> <hl=#ffd6e5>…</hl> 표시로 저장돼요.
+  const TAG_RE = /<\/?(?:b|i|u)>|<hl=#[0-9a-fA-F]{6}>|<\/hl>/g;
+  const stripTags = (t) => t.replace(TAG_RE, "");
+  function parseRuns(text) {
+    const out = []; let b = 0, i = 0, u = 0; const hl = [];
+    let last = 0, m; TAG_RE.lastIndex = 0;
+    const pushText = (t) => { for (const ch of t) out.push({ ch, b: b > 0, i: i > 0, u: u > 0, hl: hl.length ? hl[hl.length - 1] : "" }); };
+    while ((m = TAG_RE.exec(text))) {
+      pushText(text.slice(last, m.index)); last = m.index + m[0].length;
+      const t = m[0];
+      if (t === "<b>") b++; else if (t === "</b>") b = Math.max(0, b - 1);
+      else if (t === "<i>") i++; else if (t === "</i>") i = Math.max(0, i - 1);
+      else if (t === "<u>") u++; else if (t === "</u>") u = Math.max(0, u - 1);
+      else if (t === "</hl>") hl.pop(); else hl.push(t.slice(4, 11));
     }
+    pushText(text.slice(last));
+    return out;
+  }
+  const runFont = (r) => (r.i ? "italic " : "") + (r.b ? "700 " : "400 ") + state.settings.fontSize + "px " + fontCss();
+  const widthCache = new Map();
+  function charW(ctx, r) {
+    const f = runFont(r), k = f + "|" + r.ch;
+    let w = widthCache.get(k);
+    if (w === undefined) { ctx.font = f; w = ctx.measureText(r.ch).width; widthCache.set(k, w); }
+    return w;
+  }
+  // 글자 단위로 줄을 나눔 (초안처럼 단어 중간에서도 끊김). 줄 하나 = 글자 객체 배열
+  function wrapText(ctx, text, maxW) {
+    const lines = []; let cur = [], curW = 0;
+    for (const r of parseRuns(text)) {
+      if (r.ch === "\n") { lines.push(cur); cur = []; curW = 0; continue; }
+      const w = charW(ctx, r);
+      if (cur.length && curW + w > maxW) {
+        if (r.ch === " ") { lines.push(cur); cur = []; curW = 0; continue; }
+        if (!NO_START.has(r.ch)) { lines.push(cur); cur = [r]; curW = w; continue; }
+      }
+      cur.push(r); curW += w;
+    }
+    lines.push(cur);
     return lines;
   }
   function calcH(lay) {
@@ -475,8 +678,8 @@
     const out = [];
     for (const b of state.blocks) {
       const text = b.text.replace(/\s+$/g, "");
-      if (!text.trim()) continue;
-      const lay = { type: b.type, name: b.type === "dlg" ? b.name : "", header: b.type === "dlg", lines: wrapText(measureCtx, text, TEXT_W) };
+      if (!stripTags(text).trim()) continue;
+      const lay = { type: b.type, name: bName(b), avatar: bAvatar(b), header: b.type === "dlg", lines: wrapText(measureCtx, text, TEXT_W) };
       lay.h = calcH(lay);
       out.push(lay);
     }
@@ -526,7 +729,7 @@
       if (isDlg && lay.header) {
         // 프로필 동그라미
         const cx = L.marginX + L.avatar / 2, cy = y + L.avatar / 2, r = L.avatar / 2;
-        const im = avatarImgs.get(lay.name);
+        const im = avatarImgs.get(lay.avatar);
         ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
         if (im) ctx.drawImage(im, L.marginX, y, L.avatar, L.avatar);
         else { ctx.fillStyle = "#717a91"; ctx.fillRect(L.marginX, y, L.avatar, L.avatar); }
@@ -542,8 +745,26 @@
           ty = y + nameH() + nameGap();
         }
       }
-      ctx.fillStyle = color; ctx.font = bodyFont();
-      lay.lines.forEach((ln, k) => { if (ln) ctx.fillText(ln, TEXT_X, ty + k * lh + lh / 2); });
+      const fs = state.settings.fontSize;
+      lay.lines.forEach((ln, k) => {
+        if (!ln.length) return;
+        const top = ty + k * lh, mid = top + lh / 2;
+        let x = TEXT_X;
+        const ws = ln.map((r) => charW(ctx, r));
+        // 형광펜은 글자 뒤에 먼저 깔기
+        ln.forEach((r, j) => { if (r.hl) { ctx.fillStyle = r.hl; ctx.fillRect(x, mid - fs * 0.62, ws[j] + 0.5, fs * 1.24); } x += ws[j]; });
+        x = TEXT_X;
+        ctx.fillStyle = color;
+        ln.forEach((r, j) => {
+          ctx.font = runFont(r); ctx.fillStyle = color;
+          ctx.fillText(r.ch, x, mid);
+          if (r.u && r.ch !== " ") { ctx.fillStyle = "#000000"; ctx.fillRect(x, mid + fs * 0.5, ws[j], Math.max(2, Math.round(fs / 14))); }
+          x += ws[j];
+        });
+        // 공백 위의 밑줄도 이어지게
+        x = TEXT_X;
+        ln.forEach((r, j) => { if (r.u && r.ch === " ") { ctx.fillStyle = "#000000"; ctx.fillRect(x, mid + fs * 0.5, ws[j], Math.max(2, Math.round(fs / 14))); } x += ws[j]; });
+      });
       y += lay.h + blockGap();
     }
   }
@@ -552,7 +773,7 @@
   async function ensureFonts() {
     const f = fontById(state.settings.font);
     if (!f.web || !document.fonts) return;
-    const sample = state.blocks.map((b) => b.text + b.name).join("").slice(0, 4000) + "가나다";
+    const sample = state.blocks.map((b) => stripTags(b.text) + bName(b)).join("").slice(0, 4000) + "가나다";
     const px = state.settings.fontSize;
     const jobs = ["400 " + px + "px " + f.css, "700 " + px + "px " + f.css].map((s) => document.fonts.load(s, sample).catch(() => {}));
     await Promise.race([Promise.all(jobs), sleep(6000)]);
@@ -574,8 +795,9 @@
     // 쓰는 프로필 사진 미리 불러오기
     const avatarImgs = new Map();
     for (const b of state.blocks) {
-      if (b.type === "dlg" && state.avatars[b.name] && !avatarImgs.has(b.name)) {
-        try { avatarImgs.set(b.name, await loadImg(state.avatars[b.name])); } catch (e) {}
+      const u = bAvatar(b);
+      if (u && !avatarImgs.has(u)) {
+        try { avatarImgs.set(u, await loadImg(u)); } catch (e) {}
       }
     }
     if (token !== renderToken) return;
@@ -660,7 +882,7 @@
     $("o-strip").checked = !!state.parse.strip;
     $("o-keep").checked = !!state.parse.keepQuotes;
     $("o-prefix").checked = !!state.parse.prefix;
-    $("o-name").value = state.parse.defName || "";
+    renderProfiles();
     $("s-font").value = fontById(state.settings.font).id;
     $("s-page").value = state.settings.page;
     $("s-size").value = state.settings.fontSize; $("s-size-v").textContent = state.settings.fontSize + "px";
@@ -674,7 +896,6 @@
   ["o-strip", "o-keep", "o-prefix"].forEach((id) => ($(id).onchange = () => {
     state.parse.strip = $("o-strip").checked; state.parse.keepQuotes = $("o-keep").checked; state.parse.prefix = $("o-prefix").checked; saveSoon();
   }));
-  $("o-name").oninput = () => { state.parse.defName = $("o-name").value.trim(); saveSoon(); };
 
   $("parse-btn").onclick = () => {
     const raw = $("raw").value;
@@ -682,13 +903,22 @@
     if (state.blocks.length && !confirm("지금 편집 중인 블록이 모두 새로 바뀌어요. 계속할까요?")) return;
     state.raw = raw;
     state.blocks = parseLog(raw, state.parse);
+    state.blocks.forEach((b) => { // "이름:" 로 잡힌 화자는 같은 이름의 프로필에 연결(없으면 새로 만듦)
+      const nm = (b.name || "").trim(); b.name = "";
+      if (b.type !== "dlg" || !nm) return;
+      let pr = state.profiles.find((q) => q.name === nm);
+      if (!pr) { pr = { id: uid(), name: nm, avatar: "" }; state.profiles.push(pr); }
+      b.pid = pr.id;
+    });
+    renderProfiles();
     if (!state.blocks.length) { toast("나눌 내용을 찾지 못했어요."); return; }
     renderBlocks(); changed();
     toast("블록 " + state.blocks.length + "개로 나눴어요. 아래에서 고쳐 보세요.");
     $("blocks").scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  $("add-dlg").onclick = () => { state.blocks.push({ id: uid(), type: "dlg", name: state.parse.defName || "", text: "" }); renderBlocks(); changed(); };
-  $("add-nar").onclick = () => { state.blocks.push({ id: uid(), type: "nar", name: "", text: "" }); renderBlocks(); changed(); };
+  $("add-dlg").onclick = () => { state.blocks.push({ id: uid(), type: "dlg", pid: "", text: "" }); renderBlocks(); changed(); };
+  $("add-prof").onclick = () => { state.profiles.push({ id: uid(), name: "", avatar: "" }); renderProfiles(); changed(); const ins = document.querySelectorAll("#profiles .prof-row input"); if (ins.length) ins[ins.length - 1].focus(); };
+  $("add-nar").onclick = () => { state.blocks.push({ id: uid(), type: "nar", pid: "", text: "" }); renderBlocks(); changed(); };
 
   $("s-font").onchange = () => { state.settings.font = $("s-font").value; changed(); };
   $("s-page").onchange = () => { state.settings.page = $("s-page").value; changed(); };
@@ -716,7 +946,7 @@
     } catch (e) { toast("발췌기 백업 파일이 아니에요."); }
   };
   $("bk-reset").onclick = async () => {
-    if (!confirm("블록, 설정, 프로필 사진이 모두 지워져요. 되돌릴 수 없어요.\n(백업 파일은 먼저 저장하셨나요?)")) return;
+    if (!confirm("블록, 설정, 캐릭터 프로필이 모두 지워져요. 되돌릴 수 없어요.\n(백업 파일은 먼저 저장하셨나요?)")) return;
     state = defState(); imgCache.clear();
     try { await idbDel("state"); } catch (e) {}
     applyStateToControls(); renderBlocks(); renderAll();
