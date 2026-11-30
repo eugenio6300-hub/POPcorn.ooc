@@ -1394,12 +1394,33 @@
     // ============================================
     let originalPostContent = "";
     let isRoleSwapped = false;
+    // 신고 버튼(report.js)에게 지금 글을 알려줌
+    function announcePost(id, exists) {
+      window.POPCORN_POST = { id, mode: MODE, exists };
+      window.dispatchEvent(new CustomEvent("popcorn:post", { detail: window.POPCORN_POST }));
+    }
+    // 지워진 글: 로그인 상태면 내 북마크·내 글 목록에서도 조용히 빼기
+    function forgetMissingPost(id, mode) {
+      let done = false, un = null;
+      un = onAuthStateChanged(auth, async (user) => {
+        if (done) return; done = true;
+        if (typeof un === "function") un();
+        if (!user) return;
+        try { await deleteDoc(doc(db, "users", user.uid, "bookmarks", mode + "_" + id)); } catch (e) {}
+        try { await deleteDoc(doc(db, "users", user.uid, MODES[mode].myCol, id)); } catch (e) {}
+      });
+    }
     async function loadPost(id) {
       const postRef = doc(db, M.postsCol, id);
       try {
         const snap = await getDoc(postRef);
         $("viewer-loading").style.display = "none";
-        if (!snap.exists()) { $("viewer-error").textContent = "글을 찾을 수 없어요. 링크가 정확한지 확인해주세요."; return; }
+        announcePost(id, snap.exists());
+        if (!snap.exists()) {
+          $("viewer-error").textContent = "삭제되었거나 없는 글이에요. 링크가 정확한지 확인해주세요.";
+          forgetMissingPost(id, MODE);
+          return;
+        }
         const data = snap.data();
         if (data.isAdult === true) await showAdultGate();
 
@@ -1524,5 +1545,7 @@
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
     }
   </script>
+  <!-- 🚨 신고 버튼 + 관리자 메뉴 (Firebase 를 켠 위 스크립트 다음에 불러와야 해요) -->
+  <script type="module" src="report.js?v=1"></script>
 </body>
 </html>
