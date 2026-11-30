@@ -212,6 +212,7 @@
       <a class="menu-btn login-only" data-link="my">📁<span>내 글</span></a>
       <a class="menu-btn login-only" data-link="bookmarks">🔖<span>북마크</span></a>
       <a class="menu-btn wide" href="excerpt.html">🧾<span>발췌기</span></a>
+      <a class="menu-btn wide" href="html-viewer.html">🖥<span>HTML 뷰어</span></a>
     </div>
     <p class="login-hint logout-only">로그인하면 내 글 모아보기·북마크·내 단축어도 쓸 수 있어요</p>
   </div>
@@ -647,8 +648,8 @@
     // ★★★ 해시태그 목록: 여기를 바꾸면 글쓰기·검색 화면에 그대로 반영돼요 ★★★
     // ⚠️ Firestore 규칙(firestore_rules.txt)의 OOC_TAGS / PROMPT_TAGS 도 똑같이 바꿔야 저장돼요
     const HASHTAGS = {
-      ooc: ["일상", "개그", "시리어스", "로맨스", "논커플링", "트리거워닝", "기능성", "AU", "IF", "2세", "공포", "크리스마스"],
-      prompt: ["구도", "배경", "화풍", ],
+      ooc: ["일상", "개그", "시리어스", "로맨스", "논커플링", "트리거워닝", "기능성", "AU", "IF", "2세", "공포"],
+      prompt: ["구도", "배경", "화풍"],
     };
     const MAX_TAGS = 10;
 
