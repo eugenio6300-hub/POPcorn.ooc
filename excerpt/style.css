@@ -111,3 +111,6 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: #4a3aff
 .mode-tabs.sub-tabs button.on { border-style: solid; }
 #mode-desc { margin-top: 2px; }
 .mode-panel input[type=text] { width: 100%; }
+
+.board-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.board-row .board-title { flex: 1; min-width: 160px; padding: 8px; font-size: 15px; font-weight: bold; }

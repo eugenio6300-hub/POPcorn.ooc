@@ -65,7 +65,7 @@
         if (b.pid && profiles.some((p) => p.id === b.pid)) pid = b.pid;
         else if (b.type === "dlg" && b.name && byName(String(b.name))) pid = byName(String(b.name)).id;
       }
-      const base = { id: b.id || EX.uid(), type: b.type, pid, text: "", time: clip(b.time, 30), likes: clip(b.likes, 12), rts: clip(b.rts, 12) };
+      const base = { id: b.id || EX.uid(), type: b.type, pid, text: "", time: clip(b.time, 30), likes: clip(b.likes, 12), rts: clip(b.rts, 12), views: clip(b.views, 12), title: clip(b.title, 80), role: ["post", "cmt"].includes(b.role) ? b.role : "" };
       if (b.type === "img") return Object.assign(base, { src: b.src, shape: ["orig", "land", "port", "sq"].includes(b.shape) ? b.shape : "orig", wide: b.wide !== false });
       return Object.assign(base, { text: String(b.text || "") });
     }) : [];
@@ -150,5 +150,5 @@
     return c;
   }, 0.88, done);
   EX.newImg = (src) => ({ id: EX.uid(), type: "img", pid: "", text: "", time: "", likes: "", rts: "", src, shape: "orig", wide: true });
-  EX.newBlock = (type, pid) => ({ id: EX.uid(), type, pid: pid || "", text: "", time: "", likes: "", rts: "" });
+  EX.newBlock = (type, pid) => ({ id: EX.uid(), type, pid: pid || "", text: "", time: "", likes: "", rts: "", views: "", title: "", role: "" });
 })(window.EX);

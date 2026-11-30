@@ -68,8 +68,28 @@
     const phTime = { messenger: "예: 오후 3:12", twitter: "예: 오후 3:12 · 3시간", board: "예: 2025.05.01 12:34", ch2: "예: 2025/05/01(木) 12:34:56.78" }[m];
     field("🕒 시간", "time", phTime);
     if (m === "twitter") { field("🔁 리트윗", "rts", "예: 128", "90px"); field("❤ 좋아요", "likes", "예: 1,024", "90px"); }
-    if (m === "board") { field("👍 추천", "likes", "예: 12", "80px"); field("👎 비추", "rts", "예: 1", "80px"); }
+    if (m === "board") {
+      if (EX.boardRole(b) === "post") { field("👀 조회", "views", "예: 1,234", "80px"); field("👍 추천", "likes", "예: 12", "80px"); field("👎 비추", "rts", "예: 1", "80px"); }
+      else field("👍 추천", "likes", "예: 3", "80px");
+    }
     return row;
+  }
+
+  // 익명커뮤 모드: 📄 글(제목+본문) / 💬 댓글 고르기 + 글이면 제목 칸
+  function boardRow(b) {
+    const wrap = el("div", "board-row"), seg = el("div", "seg"), role = EX.boardRole(b);
+    [["post", "📄 글 (제목+본문)"], ["cmt", "💬 댓글"]].forEach(([r, label]) => {
+      const bt = el("button", role === r ? "on" : "", label); bt.type = "button";
+      bt.onclick = () => { if (role !== r) { b.role = r; rerender(); } };
+      seg.appendChild(bt);
+    });
+    wrap.appendChild(seg);
+    if (role === "post") {
+      const t = document.createElement("input"); t.type = "text"; t.maxLength = 80; t.placeholder = "글 제목"; t.value = b.title || ""; t.className = "board-title";
+      t.oninput = () => { b.title = t.value; EX.changed(); };
+      wrap.appendChild(t);
+    }
+    return wrap;
   }
 
   function imgCard(b, i) {
@@ -126,7 +146,7 @@
       }
       a += stack.slice().reverse().map((t) => (t.startsWith("<hl") ? "</hl>" : "</" + t.slice(1))).join("");
       c = stack.join("") + c;
-      b.text = a; S.blocks.splice(i + 1, 0, Object.assign(EX.newBlock(b.type, b.pid), { text: c, time: b.time }));
+      b.text = a; S.blocks.splice(i + 1, 0, Object.assign(EX.newBlock(b.type, b.pid), { text: c, time: b.time, role: b.role === "post" ? "post" : b.role }));
       rerender();
     });
     mk("⤴", "위 블록과 합치기", () => {
@@ -141,6 +161,7 @@
     mk("🗑", "이 블록 지우기", () => { S.blocks.splice(i, 1); rerender(); });
     card.appendChild(head);
     if (b.type === "dlg") card.appendChild(profileSelect(b, true));
+    if (b.type === "dlg" && mode() === "board") card.appendChild(boardRow(b));
     if (b.type === "dlg") { const x = extraRow(b); if (x) card.appendChild(x); }
     card.append(fmt.bar, ta, fmt.prev);
     fmt.updPrev();

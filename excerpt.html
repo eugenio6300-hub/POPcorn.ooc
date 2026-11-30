@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="excerpt/style.css" />
+  <link rel="stylesheet" href="excerpt/style.css?v=6" />
   <style>
     /* 리디바탕 (글꼴을 더 추가하려면 여기에 @font-face 를 추가하고, excerpt/config.js 의 FONTS 에도 한 줄 추가하세요) */
     @font-face {
@@ -120,10 +120,14 @@
       </div>
       <p class="sub" style="margin-top:8px;">프로필에서 <b>💬 나</b>를 체크한 사람이 오른쪽(내 말풍선)이에요. 블록의 <b>🕒 시간</b> 칸에 적은 글자가 말풍선 옆에 나와요. 글자색은 자동이에요.</p>
     </div>
-    <div class="mode-panel" data-modes="board ch2">
-      <h3>📌 글(스레드) 제목</h3>
+    <div class="mode-panel" data-modes="board">
+      <h3>🗣 익명 커뮤니티</h3>
+      <p class="sub">대사 블록마다 <b>📄 글</b>(제목+본문) 또는 <b>💬 댓글</b>을 골라요. 안 고르면 첫 대사 블록이 글, 나머지가 댓글이에요. 글 블록에 <b>제목·조회·추천·비추</b>, 댓글에 <b>추천</b>을 적을 수 있어요(비우면 안 보여요). 글 아래에 "댓글 N"이 자동으로 붙고, 글을 여러 개 만들면 글마다 따로 묶여요. 바로 아래의 <b>사진 블록</b>은 그 글/댓글에 붙어요.</p>
+    </div>
+    <div class="mode-panel" data-modes="ch2">
+      <h3>📌 스레드 제목</h3>
       <input type="text" id="s-title" maxlength="80" placeholder="비워두면 제목 줄이 안 나와요" />
-      <p class="sub" style="margin-top:8px;">대사 블록 하나가 댓글(글) 하나예요. 프로필의 <b>이름·아이디</b>, 블록의 <b>🕒 시간</b>이 나와요. 커뮤니티는 <b>추천·비추</b> 숫자도 적을 수 있어요(비우면 안 보여요). 바로 아래의 <b>사진 블록</b>은 그 글에 붙고, <b>나레이션</b>은 안내 줄로 나와요. 2ch는 이름이 비어 있거나 '익명'이면 <b>名無しさん</b>으로 나와요.</p>
+      <p class="sub" style="margin-top:8px;">대사 블록 하나가 글(레스) 하나예요. 프로필의 <b>이름·아이디</b>, 블록의 <b>🕒 시간</b>이 나와요. 바로 아래의 <b>사진 블록</b>은 그 글에 붙고, <b>나레이션</b>은 ※ 줄로 나와요. 이름이 비어 있거나 '익명'이면 <b>名無しさん</b>으로 나와요.</p>
     </div>
     <div class="mode-panel" data-modes="twitter">
       <h3>🐦 트위터풍</h3>
@@ -155,23 +159,28 @@
 </div>
 <div id="toast"></div>
 
-<script src="excerpt/config.js"></script>
-<script src="excerpt/core.js"></script>
-<script src="excerpt/richtext.js"></script>
-<script src="excerpt/parse.js"></script>
-<script src="excerpt/mode-basic.js"></script>
-<script src="excerpt/mode-messenger.js"></script>
-<script src="excerpt/sns-common.js"></script>
-<script src="excerpt/mode-twitter.js"></script>
-<script src="excerpt/mode-board.js"></script>
-<script src="excerpt/mode-ch2.js"></script>
-<script src="excerpt/layout.js"></script>
-<script src="excerpt/profiles.js"></script>
-<script src="excerpt/random-profile.js"></script>
-<script src="excerpt/editor-format.js"></script>
-<script src="excerpt/editor.js"></script>
-<script src="excerpt/export.js"></script>
-<script src="excerpt/main.js"></script>
+<!-- 오류 알림: 파일이 덜 올라갔거나 예전 파일이 섞이면 화면 위에 알려줌 -->
+<div id="load-err" class="notice warn hidden" style="position:fixed;top:10px;left:10px;right:10px;z-index:99;"></div>
+<script>
+  // ★ 발췌기 파일을 고쳐 올릴 때마다 VER 숫자를 하나 올려주세요 (브라우저에 남은 예전 파일 대신 새 파일을 받게 함)
+  var VER = "6";
+  // 불러올 파일 순서 (새 파일을 만들면 여기와 sw.js 에 한 줄 추가)
+  var FILES = ["config", "core", "richtext", "parse", "mode-basic", "mode-messenger", "sns-common", "mode-twitter", "mode-board", "mode-ch2",
+               "layout", "profiles", "random-profile", "editor-format", "editor", "export", "main"];
+  function showLoadErr(msg) {
+    var e = document.getElementById("load-err"); e.classList.remove("hidden");
+    e.innerHTML = "⚠️ 발췌기를 여는 중 문제가 생겼어요: " + msg + "<br>새로고침(Ctrl+Shift+R)을 해보고, 그래도 같으면 <b>excerpt 폴더의 파일이 전부 올라갔는지</b> 확인해 주세요.";
+  }
+  window.addEventListener("error", function (ev) { showLoadErr((ev.message || "오류") + (ev.filename ? " (" + ev.filename.split("/").pop().split("?")[0] + ")" : "")); });
+  (function next(i) {
+    if (i >= FILES.length) return;
+    var sc = document.createElement("script");
+    sc.src = "excerpt/" + FILES[i] + ".js?v=" + VER;
+    sc.onload = function () { next(i + 1); };
+    sc.onerror = function () { showLoadErr("excerpt/" + FILES[i] + ".js 파일을 찾을 수 없어요"); };
+    document.body.appendChild(sc);
+  })(0);
+</script>
 <script>
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

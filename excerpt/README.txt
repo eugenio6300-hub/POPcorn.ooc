@@ -26,4 +26,5 @@ POPcorn 발췌기 — 파일 안내 (고치고 싶을 때 어느 파일을 열�
  layout.js         쪽 나누기 + 미리보기 만들기
  export.js         PNG·PDF 저장, 백업
 
-※ 파일을 새로 추가하면 excerpt.html 아래쪽의 <script src=...> 목록과 sw.js 의 SHELL 목록에도 적어야 해요.
+※ 발췌기 파일을 고쳐 올릴 때는 excerpt.html 아래쪽의 VER 숫자를 하나 올려서 같이 올려주세요.
+※ 파일을 새로 추가하면 excerpt.html 아래쪽의 FILES 목록과 sw.js 의 SHELL 목록에도 적어야 해요.
