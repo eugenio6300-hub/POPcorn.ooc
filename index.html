@@ -125,6 +125,12 @@
 
     /* ===== 조회 ===== */
     .viewer-title { font-size: 20px; font-weight: 800; color: #333; margin: 0 0 8px; word-break: break-all; }
+    .name-swap { margin: 4px 0 12px; padding: 12px; border: 1px solid var(--accent-border); border-radius: 10px; background: var(--accent-soft); }
+    .name-swap-title { font-size: 14px; font-weight: bold; color: var(--accent); margin-bottom: 8px; }
+    .name-swap label { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+    .name-swap label:last-child { margin-bottom: 0; }
+    .name-swap code { flex-shrink: 0; min-width: 72px; }
+    .name-swap input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #ccd; border-radius: 8px; font-size: 14px; }
     .viewer-thumb { display: block; max-width: 100%; border-radius: 10px; margin: 12px auto 16px; border: 1px solid #eee; }
     #viewer-tags { margin-bottom: 12px; }
 
@@ -408,6 +414,12 @@
         <button class="btn-primary" id="copy-content-btn">📋 복사하기</button>
         <button class="btn-secondary login-only" id="bookmark-btn">🔖 북마크</button>
         <span class="feedback success" id="content-copy-feedback"></span>
+      </div>
+      <!-- 복사할 때 {{user}}·{{char}}를 다른 단어로 바꾸기 -->
+      <div class="name-swap ooc-only">
+        <div class="name-swap-title">✏️ 이름 바꿔서 복사하기</div>
+        <label><code>{{user}}</code> →<input type="text" id="nick-user" maxlength="30" placeholder="바꿀 단어 (비워두면 그대로)" /></label>
+        <label><code>{{char}}</code> →<input type="text" id="nick-char" maxlength="30" placeholder="바꿀 단어 (비워두면 그대로)" /></label>
       </div>
     </div>
     <div class="btn-row"><a href="?page=write" class="btn-primary write-link">✏️ 나도 작성하기</a></div>
@@ -1424,7 +1436,7 @@
           img.src = image;
           img.style.display = "block";
         }
-        $("viewer-content").value = content;
+        renderViewer();
         $("viewer-main").style.display = "block";
 
         viewerPost = { id, mode: MODE, title: data.title || "", preview: oneLine(content, 50), isAdult: data.isAdult === true };
@@ -1483,9 +1495,22 @@
       const p = "%%%POPCORN_SWAP_TEMP%%%";
       return text.split("{{user}}").join(p).split("{{char}}").join("{{user}}").split(p).join("{{char}}");
     }
+    // 보여주는(=복사되는) 글: 원본 → (맞바꾸기) → 입력한 단어로 바꾸기. 입력칸이 비면 그 항목은 그대로 둠
+    const NAME_KEY = "popcorn-name-swap";
+    function renderViewer() {
+      let t = isRoleSwapped ? swapUserAndChar(originalPostContent) : originalPostContent;
+      const val = { user: $("nick-user").value, char: $("nick-char").value };
+      if (val.user || val.char) t = t.replace(/\{\{\s*(user|char)\s*\}\}/gi, (m, k) => val[k.toLowerCase()] || m);
+      $("viewer-content").value = t;
+    }
+    try { const sv = JSON.parse(localStorage.getItem(NAME_KEY) || "{}"); $("nick-user").value = sv.user || ""; $("nick-char").value = sv.char || ""; } catch (e) {}
+    ["nick-user", "nick-char"].forEach((id) => ($(id).oninput = () => {
+      try { localStorage.setItem(NAME_KEY, JSON.stringify({ user: $("nick-user").value, char: $("nick-char").value })); } catch (e) {}
+      renderViewer();
+    }));
     $("swap-role-btn").onclick = () => {
       isRoleSwapped = !isRoleSwapped;
-      $("viewer-content").value = isRoleSwapped ? swapUserAndChar(originalPostContent) : originalPostContent;
+      renderViewer();
       $("swap-role-btn").classList.toggle("active", isRoleSwapped);
       $("swap-role-btn").textContent = isRoleSwapped ? "↩️ 원래대로 되돌리기" : "🔄 {{user}} ↔ {{char}} 바꾸기";
     };
