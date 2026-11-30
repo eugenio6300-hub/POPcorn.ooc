@@ -31,10 +31,11 @@ window.EX = window.EX || {};
       ["twitter", "🐦 트위터풍", "대사 블록 하나가 트윗 하나예요."],
       ["board",   "🗣 익명 커뮤니티", "익명 게시판의 댓글 목록 모양이에요. 닉네임(아이디)이 나와요."],
       ["ch2",     "📜 2ch 스레드", "일본 2ch(익명 게시판) 스레드 모양이에요. 번호·名前·ID가 붙어요."],
+      ["review",  "⭐ 리뷰", "상품 소개 아래에 리뷰가 달린 모양이에요. 리뷰 글 속 ★☆는 별점으로 바뀌어요."],
     ] },
   ];
-  EX.MODE_IDS = ["basic", "messenger", "twitter", "board", "ch2"];
-  EX.SNS_IDS = ["twitter", "board", "ch2"];
+  EX.MODE_IDS = ["basic", "messenger", "twitter", "board", "ch2", "review"];
+  EX.SNS_IDS = ["twitter", "board", "ch2", "review"];
 
   // 랜덤 닉네임 재료: "색깔 접두사 + 식재료" (예: 파란사과, 빨간양파)
   EX.NICK_COLORS = ["빨간", "파란", "노란", "초록", "보라", "주황", "하얀", "까만", "분홍", "연두", "하늘", "갈색"];

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="excerpt/style.css?v=6" />
+  <link rel="stylesheet" href="excerpt/style.css?v=7" />
   <style>
     /* 리디바탕 (글꼴을 더 추가하려면 여기에 @font-face 를 추가하고, excerpt/config.js 의 FONTS 에도 한 줄 추가하세요) */
     @font-face {
@@ -69,7 +69,7 @@
   <div class="card">
     <h2>👤 캐릭터 프로필</h2>
     <p class="sub">이름과 사진을 한 번 저장해 두면, 아래 대사 블록마다 프로필을 골라 불러올 수 있어요. (이 브라우저에 저장돼요)</p>
-    <div class="mode-panel" data-modes="twitter board ch2" style="margin-top:10px;">
+    <div class="mode-panel" data-modes="twitter board ch2 review" style="margin-top:10px;">
       <h3>🎲 랜덤 익명 프로필 <span class="sub" style="font-weight:normal;">(SNS 모드)</span></h3>
       <div class="row" style="margin-top:0;">
         <label class="sub" style="margin:0;">닉네임 방식
@@ -124,6 +124,10 @@
       <h3>🗣 익명 커뮤니티</h3>
       <p class="sub">대사 블록마다 <b>📄 글</b>(제목+본문) 또는 <b>💬 댓글</b>을 골라요. 안 고르면 첫 대사 블록이 글, 나머지가 댓글이에요. 글 블록에 <b>제목·조회·추천·비추</b>, 댓글에 <b>추천</b>을 적을 수 있어요(비우면 안 보여요). 글 아래에 "댓글 N"이 자동으로 붙고, 글을 여러 개 만들면 글마다 따로 묶여요. 바로 아래의 <b>사진 블록</b>은 그 글/댓글에 붙어요.</p>
     </div>
+    <div class="mode-panel" data-modes="review">
+      <h3>⭐ 리뷰</h3>
+      <p class="sub">대사 블록마다 <b>📦 상품</b>(상품명+설명) 또는 <b>⭐ 리뷰</b>를 골라요. 안 고르면 첫 대사 블록이 상품, 나머지가 리뷰예요. 상품 블록 <b>바로 아래에 사진 블록</b>을 두면 상품 사진이 왼쪽에 나오고, 없으면 글만 넓게 나와요. 리뷰 글에 <b>★★★★☆</b>처럼 별을 쓰면 자동으로 별점이 되고(⭐도 돼요), 상품 아래에 평균 별점과 리뷰 수가 붙어요. 리뷰 아래 사진 블록은 리뷰 사진이 돼요.</p>
+    </div>
     <div class="mode-panel" data-modes="ch2">
       <h3>📌 스레드 제목</h3>
       <input type="text" id="s-title" maxlength="80" placeholder="비워두면 제목 줄이 안 나와요" />
@@ -163,9 +167,9 @@
 <div id="load-err" class="notice warn hidden" style="position:fixed;top:10px;left:10px;right:10px;z-index:99;"></div>
 <script>
   // ★ 발췌기 파일을 고쳐 올릴 때마다 VER 숫자를 하나 올려주세요 (브라우저에 남은 예전 파일 대신 새 파일을 받게 함)
-  var VER = "6";
+  var VER = "7";
   // 불러올 파일 순서 (새 파일을 만들면 여기와 sw.js 에 한 줄 추가)
-  var FILES = ["config", "core", "richtext", "parse", "mode-basic", "mode-messenger", "sns-common", "mode-twitter", "mode-board", "mode-ch2",
+  var FILES = ["config", "core", "richtext", "parse", "mode-basic", "mode-messenger", "sns-common", "mode-twitter", "mode-board", "mode-ch2", "mode-review",
                "layout", "profiles", "random-profile", "editor-format", "editor", "export", "main"];
   function showLoadErr(msg) {
     var e = document.getElementById("load-err"); e.classList.remove("hidden");

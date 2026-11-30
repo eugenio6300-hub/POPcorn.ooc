@@ -1,10 +1,10 @@
 // POPcorn 서비스 워커: 인터넷이 되면 항상 최신 파일을 받고, 안 될 때만 저장해 둔 파일을 보여줌
 // (파일을 고쳐 올리면 바로 반영되도록 "네트워크 우선" 방식이에요. 파일 목록을 바꾸면 아래 CACHE 이름 숫자를 올려주세요.)
-const CACHE = "popcorn-shell-v5";
+const CACHE = "popcorn-shell-v6";
 const SHELL = [
   "./index.html", "./excerpt.html", "./manifest.webmanifest", "./report.js",
   "./excerpt/style.css", "./excerpt/config.js", "./excerpt/core.js", "./excerpt/richtext.js", "./excerpt/parse.js",
-  "./excerpt/mode-basic.js", "./excerpt/mode-messenger.js", "./excerpt/sns-common.js", "./excerpt/mode-twitter.js", "./excerpt/mode-board.js", "./excerpt/mode-ch2.js", "./excerpt/layout.js",
+  "./excerpt/mode-basic.js", "./excerpt/mode-messenger.js", "./excerpt/sns-common.js", "./excerpt/mode-twitter.js", "./excerpt/mode-board.js", "./excerpt/mode-ch2.js", "./excerpt/mode-review.js", "./excerpt/layout.js",
   "./excerpt/profiles.js", "./excerpt/random-profile.js", "./excerpt/editor-format.js", "./excerpt/editor.js", "./excerpt/export.js", "./excerpt/main.js",
   "./icons/icon-192.png", "./icons/icon-512.png",
 ];

@@ -10,6 +10,7 @@ POPcorn 발췌기 — 파일 안내 (고치고 싶을 때 어느 파일을 열�
  mode-twitter.js    🐦 트위터풍 모드 (색은 맨 위 C 안에 있어요)
  mode-board.js      🗣 익명 커뮤니티 모드 (색은 맨 위 C 안에 있어요)
  mode-ch2.js        📜 2ch 스레드 모드 (색은 맨 위 C 안에 있어요)
+ mode-review.js     ⭐ 리뷰 모드 (별 색·사진 크기는 맨 위 C, PHOTO)
  sns-common.js      SNS 계열 모드가 같이 쓰는 도구
  random-profile.js  🎲 랜덤 익명 프로필 (재료 단어는 config.js 의 NICK_COLORS / NICK_FOODS)
 
