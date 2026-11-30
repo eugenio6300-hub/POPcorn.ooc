@@ -648,10 +648,12 @@
     // ★★★ 해시태그 목록: 여기를 바꾸면 글쓰기·검색 화면에 그대로 반영돼요 ★★★
     // ⚠️ Firestore 규칙(firestore_rules.txt)의 OOC_TAGS / PROMPT_TAGS 도 똑같이 바꿔야 저장돼요
     const HASHTAGS = {
-      ooc: ["일상", "개그", "시리어스", "로맨스", "논커플링", "트리거워닝", "기능성", "AU", "IF", "2세", "공포"],
-      prompt: ["구도", "배경", "화풍"],
+      ooc: ["일상", "개그", "시리어스", "로맨스", "논커플링", "트리거워닝", "기능성", "AU", "IF", "2세", "공포", "크리스마스"],
+      prompt: ["구도", "배경", "화풍", "크리스마스"],
     };
     const MAX_TAGS = 10;
+    // ★ 관리자 UID (firestore_rules.txt 의 isAdmin, admin.js, report.js 와 똑같이)
+    const ADMIN_UID = "dFS9lorSvPcS30DugsOFHG63Ilt2";
 
     // 새 Firebase 프로젝트(oocnetrealese) 설정값
     const firebaseConfig = {
@@ -1395,6 +1397,27 @@
     // ============================================
     let originalPostContent = "";
     let isRoleSwapped = false;
+    // 관리자로 로그인했으면 비밀번호 본문을 직접 가져옴 (아니면 null → 평소처럼 비밀번호 창)
+    function adminPeek(postRef, data) {
+      return new Promise((resolve) => {
+        let done = false, un = null;
+        un = onAuthStateChanged(auth, async (user) => {
+          if (done) return; done = true;
+          if (typeof un === "function") un();
+          if (!user || user.uid !== ADMIN_UID) return resolve(null);
+          if (data.passwordHash) return resolve({ content: data.content || "", image: data.image || "" }); // 예전 구조
+          try { const s = await getDocs(collection(postRef, "locked")); resolve(s.empty ? null : s.docs[0].data()); }
+          catch (e) { console.error("관리자 열람 실패:", e); resolve(null); }
+        });
+      });
+    }
+    function showAdminNote() {
+      if ($("admin-note")) return;
+      const p = document.createElement("p"); p.id = "admin-note";
+      p.style.cssText = "font-size:13px;color:#c0392b;background:#fdecea;border-radius:8px;padding:8px 10px;margin:0 0 10px;";
+      p.textContent = "🛠 관리자 권한으로 비밀번호 없이 열었어요.";
+      $("viewer-content").parentNode.insertBefore(p, $("viewer-content"));
+    }
     // 신고 버튼(report.js)에게 지금 글을 알려줌
     function announcePost(id, exists) {
       window.POPCORN_POST = { id, mode: MODE, exists };
@@ -1426,7 +1449,12 @@
         if (data.isAdult === true) await showAdultGate();
 
         let content = "", image = "";
-        if (data.hasPassword === true) {
+        const adminLocked = (data.hasPassword === true || data.passwordHash) ? await adminPeek(postRef, data) : null;
+        if (adminLocked) {
+          // 관리자: 비밀번호 없이 바로 열기 (규칙에서 관리자만 locked 목록을 볼 수 있어요)
+          content = adminLocked.content || ""; image = adminLocked.image || "";
+          showAdminNote();
+        } else if (data.hasPassword === true) {
           // 새 구조: 입력한 비밀번호로 열쇠를 만들어 그 주소에 본문이 있는지 확인
           const locked = await showPasswordGate(data.title, async (pw) => {
             const s = await getDoc(doc(postRef, "locked", await hashPassword(pw, id)));
