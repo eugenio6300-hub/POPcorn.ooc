@@ -34,9 +34,10 @@
   // ---------------- 저장되는 내용(state) ----------------
   EX.defState = () => ({
     v: 3, blocks: [], profiles: [], raw: "",
-    settings: { font: "noto", fontSize: 28, blockGap: 36, dlgColor: "#111111", narColor: "#555555", page: "square", mode: "basic" },
+    settings: { font: "noto", fontSize: 28, blockGap: 36, dlgColor: "#111111", narColor: "#555555", page: "square", mode: "basic", snsLast: "twitter" },
     parse: { strip: true, keepQuotes: false, prefix: false },
     msg: { preset: "yellow", bg: "#b9cbdc", me: "#fee500", other: "#ffffff" }, // 메신저 색
+    sns: { title: "", nickStyle: "color" }, // 커뮤니티·2ch 제목 / 랜덤 닉네임 방식("color" = 색깔+식재료, "anon" = 그냥 익명)
   });
   EX.state = EX.defState();
 
@@ -70,10 +71,12 @@
     }) : [];
     const st = saved.settings || {};
     const settings = Object.assign(d.settings, st, { font: EX.fontById(st.font).id });
-    if (!["basic", "messenger", "twitter"].includes(settings.mode)) settings.mode = "basic";
+    if (!EX.MODE_IDS.includes(settings.mode)) settings.mode = "basic";
+    if (!EX.SNS_IDS.includes(settings.snsLast)) settings.snsLast = "twitter";
+    const sns = Object.assign(d.sns, saved.sns || {}); sns.title = clip(sns.title, 80); if (!["color", "anon"].includes(sns.nickStyle)) sns.nickStyle = "color";
     const msg = Object.assign(d.msg, saved.msg || {});
     ["bg", "me", "other"].forEach((k) => { if (!isHex(msg[k])) msg[k] = d.msg[k]; });
-    return { v: 3, blocks, profiles, raw: typeof saved.raw === "string" ? saved.raw : "", settings, parse: Object.assign(d.parse, saved.parse || {}), msg };
+    return { v: 3, blocks, profiles, raw: typeof saved.raw === "string" ? saved.raw : "", settings, parse: Object.assign(d.parse, saved.parse || {}), msg, sns };
   };
 
   // ---------------- 프로필 도우미 ----------------

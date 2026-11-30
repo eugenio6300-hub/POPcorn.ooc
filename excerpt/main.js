@@ -9,10 +9,18 @@
   // ---- 처음 한 번: 목록 칸 채우기 ----
   EX.FONTS.forEach((f) => { const o = document.createElement("option"); o.value = f.id; o.textContent = f.label; $("s-font").appendChild(o); });
   Object.keys(EX.PAGES).forEach((k) => { const o = document.createElement("option"); o.value = k; o.textContent = EX.PAGES[k].label; $("s-page").appendChild(o); });
-  EX.MODES.forEach(([id, label]) => {
+  const setMode = (id) => {
+    S().settings.mode = id; if (EX.SNS_IDS.includes(id)) S().settings.snsLast = id;
+    showMode(); EX.renderProfiles(); EX.renderBlocks(); EX.changed();
+  };
+  EX.MODE_GROUPS.forEach((g) => { // 맨 위 큰 탭: 기본 / 메신저 / SNS (SNS 는 마지막으로 쓴 세부 모드로)
+    const b = document.createElement("button"); b.type = "button"; b.dataset.group = g.id; b.textContent = g.label;
+    b.onclick = () => setMode(g.id === "sns" ? S().settings.snsLast : g.modes[0][0]);
+    $("mode-groups").appendChild(b);
+  });
+  EX.MODE_GROUPS.find((g) => g.id === "sns").modes.forEach(([id, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.mode = id; b.textContent = label;
-    b.onclick = () => { S().settings.mode = id; showMode(); EX.renderBlocks(); EX.changed(); };
-    $("mode-tabs").appendChild(b);
+    b.onclick = () => setMode(id); $("mode-sns").appendChild(b);
   });
   EX.MSG_PRESETS.forEach((p) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "preset"; b.dataset.preset = p.id;
@@ -24,9 +32,14 @@
   // 지금 모드에 맞는 설정 칸만 보이기
   function showMode() {
     const m = S().settings.mode;
-    document.querySelectorAll("#mode-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+    const grp = EX.MODE_GROUPS.find((g) => g.modes.some((x) => x[0] === m)) || EX.MODE_GROUPS[0];
+    document.querySelectorAll("#mode-groups button").forEach((b) => b.classList.toggle("on", b.dataset.group === grp.id));
+    $("mode-sns").classList.toggle("hidden", grp.id !== "sns");
+    document.querySelectorAll("#mode-sns button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+    $("mode-desc").textContent = (grp.modes.find((x) => x[0] === m) || grp.modes[0])[2];
     document.querySelectorAll("[data-modes]").forEach((e) => e.classList.toggle("hidden", !e.dataset.modes.split(" ").includes(m)));
     document.querySelectorAll("#presets .preset").forEach((b) => b.classList.toggle("on", b.dataset.preset === S().msg.preset));
+    $("s-title").value = S().sns.title; $("nick-style").value = S().sns.nickStyle;
     $("m-bg").value = S().msg.bg; $("m-me").value = S().msg.me; $("m-other").value = S().msg.other;
   }
   // 저장된 내용을 화면 칸에 채우기
@@ -85,6 +98,8 @@
     document.querySelectorAll("#presets .preset").forEach((b) => b.classList.remove("on")); EX.changed();
   }));
 
+  $("s-title").oninput = () => { S().sns.title = $("s-title").value; EX.changed(); };
+  EX.wireRandomProfile();
   EX.wireExport();
 
   // ---- 시작 ----

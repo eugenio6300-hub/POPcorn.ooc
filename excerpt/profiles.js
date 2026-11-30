@@ -31,15 +31,27 @@
       };
       row.appendChild(del);
       // 둘째 줄: 트위터용 @아이디 / 메신저용 "나"
-      const sub = document.createElement("div"); sub.className = "prof-sub";
-      const hd = document.createElement("input"); hd.type = "text"; hd.maxLength = 30; hd.placeholder = "@아이디 (트위터 모드에서 이름 옆에 표시)"; hd.value = p.handle || "";
-      hd.oninput = () => { p.handle = hd.value; EX.changed(); };
-      const me = document.createElement("label"); me.className = "chk";
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!p.me;
-      cb.onchange = () => { p.me = cb.checked; EX.changed(); };
-      me.append(cb, document.createTextNode("💬 나 (메신저에서 오른쪽 말풍선)"));
-      sub.append(hd, me);
-      card.append(row, sub); box.appendChild(card);
+      // 둘째 줄: SNS 모드 = 아이디(+🎲) / 메신저 모드 = "나" 체크
+      const m = EX.state.settings.mode, sns = EX.SNS_IDS.includes(m);
+      card.appendChild(row);
+      if (sns || m === "messenger") {
+        const sub = document.createElement("div"); sub.className = "prof-sub";
+        if (sns) {
+          const hd = document.createElement("input"); hd.type = "text"; hd.maxLength = 30; hd.value = p.handle || "";
+          hd.placeholder = m === "twitter" ? "@아이디 (이름 옆에 표시)" : "아이디 (이름 옆에 표시)";
+          hd.oninput = () => { p.handle = hd.value; EX.changed(); };
+          const dice = document.createElement("button"); dice.type = "button"; dice.className = "ib"; dice.textContent = "🎲 랜덤"; dice.title = "이 프로필의 이름·아이디를 랜덤으로 다시 뽑기";
+          dice.onclick = () => { EX.reroll(p); EX.renderProfiles(); EX.renderBlocks(); EX.changed(); };
+          sub.append(hd, dice);
+        } else {
+          const me = document.createElement("label"); me.className = "chk";
+          const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!p.me;
+          cb.onchange = () => { p.me = cb.checked; EX.changed(); };
+          me.append(cb, document.createTextNode("💬 나 (오른쪽 말풍선)")); sub.append(me);
+        }
+        card.appendChild(sub);
+      }
+      box.appendChild(card);
     });
   };
 })(window.EX);

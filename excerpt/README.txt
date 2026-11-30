@@ -8,6 +8,10 @@ POPcorn 발췌기 — 파일 안내 (고치고 싶을 때 어느 파일을 열�
  mode-basic.js      📝 기본 모드
  mode-messenger.js  💬 메신저 모드 (말풍선 크기·둥글기·여백은 맨 위 숫자 AV, PADX, RAD 등)
  mode-twitter.js    🐦 트위터풍 모드 (색은 맨 위 C 안에 있어요)
+ mode-board.js      🗣 익명 커뮤니티 모드 (색은 맨 위 C 안에 있어요)
+ mode-ch2.js        📜 2ch 스레드 모드 (색은 맨 위 C 안에 있어요)
+ sns-common.js      SNS 계열 모드가 같이 쓰는 도구
+ random-profile.js  🎲 랜덤 익명 프로필 (재료 단어는 config.js 의 NICK_COLORS / NICK_FOODS)
 
 [화면 동작]
  editor.js         ② 블록 편집 (블록 카드, 시간/좋아요/리트윗 칸)

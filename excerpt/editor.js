@@ -65,8 +65,10 @@
       const inp = document.createElement("input"); inp.type = "text"; inp.maxLength = key === "time" ? 30 : 12; inp.placeholder = ph; inp.value = b[key] || ""; if (w) inp.style.width = w;
       inp.oninput = () => { b[key] = inp.value; EX.changed(); }; l.appendChild(inp); row.appendChild(l);
     };
-    field("🕒 시간", "time", m === "twitter" ? "예: 오후 3:12 · 3시간" : "예: 오후 3:12");
+    const phTime = { messenger: "예: 오후 3:12", twitter: "예: 오후 3:12 · 3시간", board: "예: 2025.05.01 12:34", ch2: "예: 2025/05/01(木) 12:34:56.78" }[m];
+    field("🕒 시간", "time", phTime);
     if (m === "twitter") { field("🔁 리트윗", "rts", "예: 128", "90px"); field("❤ 좋아요", "likes", "예: 1,024", "90px"); }
+    if (m === "board") { field("👍 추천", "likes", "예: 12", "80px"); field("👎 비추", "rts", "예: 1", "80px"); }
     return row;
   }
 

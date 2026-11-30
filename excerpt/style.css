@@ -105,3 +105,9 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: #4a3aff
 .xtra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .xtra label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; }
 .xtra input[type=text] { width: 110px; padding: 6px 8px; font-size: 13px; }
+
+.mode-tabs.sub-tabs { margin-top: -6px; }
+.mode-tabs.sub-tabs button { font-size: 13px; padding: 8px 4px; border-style: dashed; }
+.mode-tabs.sub-tabs button.on { border-style: solid; }
+#mode-desc { margin-top: 2px; }
+.mode-panel input[type=text] { width: 100%; }
