@@ -652,6 +652,10 @@
       prompt: ["구도", "배경", "화풍", "크리스마스"],
     };
     const MAX_TAGS = 10;
+    // ★ 스팸 방지: 기본 단축어·띄어쓰기를 빼고 MIN_CHARS 글자 이상이어야 발행 (firestore_rules.txt 의 hasRealText 와 같게)
+    const MIN_CHARS = 10;
+    const SHORTCUT_RE = /\{\{\s*(user|char)\s*\}\}|npc:|pc:|ooc:|현재 에피소드를 종료\. 완전히 별개의 새로운 에피소드 시작\.|현재 에피소드 종료\. 완전히 별개의 어나더 에피소드 시작\.|이전 채팅에 영향받지 않음\.|::|\s/gi;
+    const realLen = (t) => [...t.replace(SHORTCUT_RE, "")].length;
     // ★ 관리자 UID (firestore_rules.txt 의 isAdmin, admin.js, report.js 와 똑같이)
     const ADMIN_UID = "dFS9lorSvPcS30DugsOFHG63Ilt2";
 
@@ -1019,6 +1023,7 @@
       const f = readForm();
       const status = $("publish-status");
       if (f.content === "") { status.textContent = "내용을 입력해주세요."; status.className = "feedback error"; return; }
+      if (realLen(f.content) < MIN_CHARS) { status.textContent = "단축어와 띄어쓰기를 빼고 " + MIN_CHARS + "글자 이상 써 주세요."; status.className = "feedback error"; return; }
 
       $("publish-btn").disabled = true;
       status.textContent = "발행 중..."; status.className = "feedback";
@@ -1141,6 +1146,7 @@
       const f = readForm();
       const status = $("publish-status");
       if (f.content === "") { status.textContent = "내용을 입력해주세요."; status.className = "feedback error"; return; }
+      if (realLen(f.content) < MIN_CHARS) { status.textContent = "단축어와 띄어쓰기를 빼고 " + MIN_CHARS + "글자 이상 써 주세요."; status.className = "feedback error"; return; }
       const { id, oldKey, legacy } = editingPost;
 
       $("publish-btn").disabled = true;
