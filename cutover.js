@@ -1,6 +1,6 @@
 (() => {
   const page = location.pathname.split("/").pop().replace(/\.html$/, "");
-  const destination = new URL(({excerpt:"/excerpt", "html-viewer":"/html-viewer", admin:"/admin"})[page] || "/", "https://popcorn-ooc.eugenio6300.workers.dev");
+  const destination = new URL(({excerpt:"/excerpt", "html-viewer":"/html-viewer", admin:"/admin"})[page] || "/", "https://popcornooc.com");
   destination.search = location.search;
   destination.hash = location.hash;
   const link = document.querySelector("a");
